@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MaxClub — Polygon Mainnet</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.2/dist/ethers.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d13;
+      --card: #131622;
+      --card-2: #191d2d;
+      --border: #272c42;
+      --text: #f3f5fa;
+      --muted: #9aa3b8;
+      --accent: #7c3aed;
+      --accent-2: #9333ea;
+      --ok: #10b981;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1b1330 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 14px 60px;
+    }
+    .wrap { max-width: 840px; margin: 0 auto; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #38bdf8);
+      display: grid; place-items: center; font-weight: 800; font-size: 18px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--card-2); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; color: var(--muted);
+    }
+    .lang-switch { display: inline-flex; background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .lang-btn {
+      background: transparent; color: var(--muted); border: 0; padding: 7px 12px; cursor: pointer; font-weight: 600; font-size: 12px;
+    }
+    .lang-btn.active { background: var(--accent); color: #fff; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; margin-bottom: 16px;
+    }
+    .wallet-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; border: 0; border-radius: 10px; padding: 10px 16px;
+      font-weight: 600; font-size: 14px; cursor: pointer;
+    }
+    .btn.secondary { background: var(--card-2); border: 1px solid var(--border); color: var(--text); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .grid-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 14px; }
+    .stat { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .stat .k { font-size: 12px; color: var(--muted); }
+    .stat .v { font-size: 16px; font-weight: 700; margin-top: 4px; word-break: break-all; }
+    .ref-box { display: flex; gap: 8px; margin-top: 10px; }
+    input {
+      flex: 1; min-width: 0; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-size: 13px;
+    }
+    .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-top: 12px; }
+    .lvl {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .lvl.active { border-color: var(--ok); }
+    .lvl.next { border-color: #a855f7; box-shadow: 0 0 0 1px rgba(168,85,247,.35); }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; width: fit-content; }
+    .b-ok { background: rgba(16,185,129,.16); color: #34d399; }
+    .b-next { background: rgba(168,85,247,.2); color: #d8b4fe; }
+    .b-lock { background: rgba(148,163,184,.14); color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .tx-row {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .tx-row a { color: #c4b5fd; text-decoration: none; font-size: 12px; }
+    .quote {
+      margin-top: 12px; padding: 11px 14px; border-left: 3px solid var(--accent);
+      background: var(--card-2); border-radius: 8px; font-size: 13px; color: var(--muted);
+    }
+    .msg { margin-top: 10px; font-size: 13px; color: var(--muted); min-height: 18px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">M</div>
+        <div>
+          <div style="font-weight:800;font-size:20px;">MaxClub</div>
+          <div class="muted">0xe93dCB71B699fd3058623652F7c5E2d9478918dD</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="pill" id="netPill">Polygon Mainnet</span>
+        <div class="lang-switch">
+          <button class="lang-btn active" id="btnRu" onclick="setLang('ru')">RU</button>
+          <button class="lang-btn" id="btnEn" onclick="setLang('en')">EN</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="wallet-bar">
+        <div>
+          <div id="walletLabel" class="muted">Кошелёк не подключён</div>
+          <div id="balances" style="font-weight:700;margin-top:4px;">—</div>
+        </div>
+        <button class="btn" id="connectBtn">Подключить кошелёк</button>
+      </div>
+      <div class="quote" id="custodyQuote">
+        Средства не хранятся на счетах проекта — участники сами управляют своими кошельками в сети Polygon.
+      </div>
+    </div>
+
+    <div class="card hidden" id="ownerCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <div class="muted" id="ownerLabel">Кабинет владельца</div>
+          <div style="font-weight:700;margin-top:3px;" id="ownerUsersText">Всего участников: —</div>
+        </div>
+        <a class="pill" href="https://polygonscan.com/address/0xe93dCB71B699fd3058623652F7c5E2d9478918dD#code" target="_blank" rel="noopener">PolygonScan</a>
+      </div>
+    </div>
+
+    <div class="card" id="regCard">
+      <h3 style="margin:0 0 6px;" id="regTitle">Регистрация</h3>
+      <div class="muted" id="regHint">Адрес реферера из ссылки ?ref= или владельца по умолчанию</div>
+      <div class="ref-box">
+        <input id="refInput" placeholder="0x9f1053B119D1565e641d0694C3cf6c6Bfe644DA7" />
+        <button class="btn" id="registerBtn" disabled>Зарегистрироваться</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 6px;" id="myRefTitle">Ваша реферальная ссылка</h3>
+      <div class="ref-box">
+        <input id="myRefLink" readonly value="Подключите кошелёк для генерации ссылки" />
+        <button class="btn secondary" id="copyRefBtn" disabled>Копировать</button>
+      </div>
+
+      <div class="grid-stats">
+        <div class="stat"><div class="k" id="kStatus">Статус</div><div class="v" id="vStatus">—</div></div>
+        <div class="stat"><div class="k" id="kLevel">Активный уровень</div><div class="v" id="vLevel">0 / 15</div></div>
+        <div class="stat"><div class="k" id="kCycle">Цикл</div><div class="v" id="vCycle">0</div></div>
+        <div class="stat"><div class="k" id="kDirect">Личники</div><div class="v" id="vDirect">0</div></div>
+        <div class="stat"><div class="k" id="kEarned">Заработано</div><div class="v" id="vEarned">0 USDT</div></div>
+        <div class="stat"><div class="k" id="kRef">Реферер</div><div class="v" id="vRef">—</div></div>
+      </div>
+
+      <div class="actions">
+        <button class="btn secondary" id="approveBtn" disabled>Approve USDT</button>
+        <button class="btn" id="buyBtn" disabled>Купить уровень</button>
+        <button class="btn secondary" id="cycleBtn" disabled>Next Cycle</button>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 4px;" id="levelsTitle">Уровни (1–15)</h3>
+      <div class="muted" id="levelsSub">Оплата в USDT (Polygon Mainnet) последовательно с 1 по 15</div>
+      <div class="levels" id="levelsGrid"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <h3 style="margin:0;" id="txTitle">От кого пришли деньги</h3>
+          <div class="muted" id="txHint">Последние входящие начисления BonusSent за окно блоков RPC</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn secondary" id="loadTxBtn" disabled>Загрузить историю</button>
+          <a class="btn secondary" id="scanLink" href="https://polygonscan.com/address/0xe93dCB71B699fd3058623652F7c5E2d9478918dD#tokentxns" target="_blank" rel="noopener">PolygonScan</a>
+        </div>
+      </div>
+      <div id="txList" class="muted" style="margin-top:12px;">—</div>
+    </div>
+  </div>
+
+  <script>
+    const POLYGON_HEX = "0x89";
+    const POLYGON_PARAMS = {
+      chainId: POLYGON_HEX,
+      chainName: "Polygon Mainnet",
+      nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 },
+      rpcUrls: ["https://polygon-rpc.com"],
+      blockExplorerUrls: ["https://polygonscan.com"]
+    };
+    const CONTRACT_ADDR = "0xe93dCB71B699fd3058623652F7c5E2d9478918dD";
+    const USDT_ADDR = "0xc2132D05D31c914a87C6611C10748AEb04B58e8F";
+    const OWNER_ADDR = "0x9f1053B119D1565e641d0694C3cf6c6Bfe644DA7";
+    const LEVEL_PRICES = [10,20,35,50,75,100,150,200,250,300,375,450,550,650,750];
+
+    const CLUB_ABI = [
+      "function register(address _referrer) external",
+      "function buyLevel(uint8 _level) external",
+      "function startNextCycle() external",
+      "function levelPrices(uint256) view returns (uint256)",
+      "function getMyStats(address account) view returns (address referrer, uint8 activeLevel, uint32 cycle, uint256 totalEarned, uint256 directCount, bool registered)",
+      "function getAdminUsersCount() view returns (uint256)",
+      "event BonusSent(address indexed from, address indexed to, uint256 amount, string label)"
+    ];
+    const ERC20_ABI = [
+      "function allowance(address owner, address spender) view returns (uint256)",
+      "function approve(address spender, uint256 amount) returns (bool)",
+      "function balanceOf(address account) view returns (uint256)"
+    ];
+
+    const I18N = {
+      ru: {
+        connect: "Подключить кошелёк",
+        disconnected: "Кошелёк не подключён",
+        connected: "Подключено",
+        switchingNet: "Переключаем сеть на Polygon Mainnet...",
+        wrongNet: "Не та сеть — переключаем на Polygon Mainnet",
+        custodyQuote: "Средства не хранятся на счетах проекта — участники сами управляют своими кошельками в сети Polygon.",
+        ownerLabel: "Кабинет владельца",
+        ownerUsers: "Всего участников",
+        regTitle: "Регистрация",
+        regHint: "Адрес реферера из ссылки ?ref= или владельца по умолчанию",
+        register: "Зарегистрироваться",
+        myRefTitle: "Ваша реферальная ссылка",
+        linkPlaceholder: "Подключите кошелёк для генерации ссылки",
+        copy: "Копировать",
+        copied: "Ссылка скопирована",
+        copyFail: "Выделите ссылку в поле и скопируйте вручную",
+        kStatus: "Статус",
+        kLevel: "Активный уровень",
+        kCycle: "Цикл",
+        kDirect: "Личники",
+        kEarned: "Заработано",
+        kRef: "Реферер",
+        regYes: "Зарегистрирован",
+        regNo: "Не зарегистрирован",
+        approve: "Approve USDT",
+        buy: "Купить уровень",
+        cycle: "Next Cycle",
+        levelsTitle: "Уровни (1–15)",
+        levelsSub: "Оплата в USDT (Polygon Mainnet) последовательно с 1 по 15",
+        active: "Активен",
+        next: "Следующий",
+        locked: "Закрыт",
+        txTitle: "От кого пришли деньги",
+        txHint: "Последние входящие начисления BonusSent за окно блоков RPC",
+        loadTx: "Загрузить историю",
+        loadingTx: "Загружаем историю...",
+        noTx: "Начислений за последние блоки не найдено",
+        from: "от",
+        txSent: "Транзакция отправлена, ждём подтверждения...",
+        txDone: "Готово!"
+      },
+      en: {
+        connect: "Connect Wallet",
+        disconnected: "Wallet not connected",
+        connected: "Connected",
+        switchingNet: "Switching network to Polygon Mainnet...",
+        wrongNet: "Wrong network — switching to Polygon Mainnet",
+        custodyQuote: "Funds are never pooled by the platform — members stay in full control of their own wallets on Polygon.",
+        ownerLabel: "Owner Console",
+        ownerUsers: "Total members",
+        regTitle: "Registration",
+        regHint: "Referrer address from ?ref= link or default owner",
+        register: "Register",
+        myRefTitle: "Your Referral Link",
+        linkPlaceholder: "Connect wallet to generate link",
+        copy: "Copy",
+        copied: "Link copied",
+        copyFail: "Select the link in the field and copy manually",
+        kStatus: "Status",
+        kLevel: "Active Level",
+        kCycle: "Cycle",
+        kDirect: "Directs",
+        kEarned: "Total Earned",
+        kRef: "Referrer",
+        regYes: "Registered",
+        regNo: "Not registered",
+        approve: "Approve USDT",
+        buy: "Buy Level",
+        cycle: "Next Cycle",
+        levelsTitle: "Levels (1–15)",
+        levelsSub: "Paid sequentially in USDT (Polygon Mainnet) from 1 to 15",
+        active: "Active",
+        next: "Next",
+        locked: "Locked",
+        txTitle: "Incoming Payments",
+        txHint: "Recent BonusSent rewards from the latest RPC block window",
+        loadTx: "Load History",
+        loadingTx: "Loading history...",
+        noTx: "No incoming bonuses in recent blocks",
+        from: "from",
+        txSent: "Transaction sent, waiting for confirmation...",
+        txDone: "Done!"
+      }
+    };
+
+    let lang = "ru", provider, signer, account, club, usdt, adminUsersCount = null, listenersBound = false;
+    let stats = { referrer: OWNER_ADDR, activeLevel: 0, cycle: 0, totalEarned: 0n, directCount: 0n, registered: false };
+    let allowance = 0n, usdtBalance = 0n, polBalance = "0";
+
+    const shortAddr = (a) => a ? `${a.slice(0,6)}...${a.slice(-4)}` : "—";
+    const setMsg = (t) => { document.getElementById("msg").textContent = t || ""; };
+
+    function getSafeRef() {
+      const p = new URLSearchParams(location.search).get("ref");
+      if (p && ethers.isAddress(p) && (!account || p.toLowerCase() !== account.toLowerCase())) {
+        return ethers.getAddress(p);
+      }
+      return OWNER_ADDR;
+    }
+
+    function setLang(l) {
+      lang = l;
+      document.getElementById("btnRu").classList.toggle("active", l === "ru");
+      document.getElementById("btnEn").classList.toggle("active", l === "en");
+      const t = I18N[l];
+      document.getElementById("connectBtn").textContent = t.connect;
+      document.getElementById("walletLabel").textContent = account ? `${t.connected}: ${shortAddr(account)}` : t.disconnected;
+      document.getElementById("custodyQuote").textContent = t.custodyQuote;
+      document.getElementById("ownerLabel").textContent = t.ownerLabel;
+      document.getElementById("regTitle").textContent = t.regTitle;
+      document.getElementById("regHint").textContent = t.regHint;
+      document.getElementById("registerBtn").textContent = t.register;
+      document.getElementById("myRefTitle").textContent = t.myRefTitle;
+      document.getElementById("copyRefBtn").textContent = t.copy;
+      document.getElementById("kStatus").textContent = t.kStatus;
+      document.getElementById("kLevel").textContent = t.kLevel;
+      document.getElementById("kCycle").textContent = t.kCycle;
+      document.getElementById("kDirect").textContent = t.kDirect;
+      document.getElementById("kEarned").textContent = t.kEarned;
+      document.getElementById("kRef").textContent = t.kRef;
+      document.getElementById("approveBtn").textContent = t.approve;
+      document.getElementById("cycleBtn").textContent = t.cycle;
+      document.getElementById("levelsTitle").textContent = t.levelsTitle;
+      document.getElementById("levelsSub").textContent = t.levelsSub;
+      document.getElementById("txTitle").textContent = t.txTitle;
+      document.getElementById("txHint").textContent = t.txHint;
+      document.getElementById("loadTxBtn").textContent = t.loadTx;
+      renderUI();
+    }
+
+    function renderLevels() {
+      const t = I18N[lang];
+      const nextLvl = Number(stats.activeLevel) + 1;
+      const grid = document.getElementById("levelsGrid");
+      grid.innerHTML = LEVEL_PRICES.map((price, idx) => {
+        const lvl = idx + 1;
+        const isActive = stats.registered && lvl <= Number(stats.activeLevel);
+        const isNext = stats.registered && lvl === nextLvl && lvl <= 15;
+        const cls = isActive ? "lvl active" : isNext ? "lvl next" : "lvl";
+        const badge = isActive
+          ? `<span class="badge b-ok">${t.active}</span>`
+          : isNext
+          ? `<span class="badge b-next">${t.next}</span>`
+          : `<span class="badge b-lock">${t.locked}</span>`;
+        return `<div class="${cls}"><div style="font-weight:700;">Level ${lvl}</div><div class="muted">${price} USDT</div>${badge}</div>`;
+      }).join("");
+    }
+
+    function renderUI() {
+      const t = I18N[lang];
+      const nextLvl = Number(stats.activeLevel) + 1;
+      const priceWei = nextLvl <= 15 ? ethers.parseUnits(String(LEVEL_PRICES[nextLvl - 1]), 6) : 0n;
+      const isOwner = account && account.toLowerCase() === OWNER_ADDR.toLowerCase();
+
+      document.getElementById("ownerCard").classList.toggle("hidden", !isOwner);
+      if (isOwner) {
+        document.getElementById("ownerUsersText").textContent = `${t.ownerUsers}: ${adminUsersCount ?? "—"}`;
+      }
+
+      document.getElementById("balances").textContent = account
+        ? `${Number(ethers.formatUnits(usdtBalance, 6)).toFixed(2)} USDT · ${Number(polBalance).toFixed(3)} POL`
+        : "—";
+      document.getElementById("vStatus").textContent = !account ? "—" : stats.registered ? t.regYes : t.regNo;
+      document.getElementById("vLevel").textContent = `${stats.activeLevel} / 15`;
+      document.getElementById("vCycle").textContent = String(stats.cycle);
+      document.getElementById("vDirect").textContent = String(stats.directCount);
+      document.getElementById("vEarned").textContent = `${Number(ethers.formatUnits(stats.totalEarned, 6)).toFixed(2)} USDT`;
+      document.getElementById("vRef").textContent = stats.registered ? shortAddr(stats.referrer) : "—";
+
+      const myLink = account ? `${location.origin}${location.pathname}?ref=${account}` : "";
+      document.getElementById("myRefLink").value = myLink || t.linkPlaceholder;
+      document.getElementById("copyRefBtn").disabled = !account;
+      document.getElementById("loadTxBtn").disabled = !account;
+      document.getElementById("scanLink").href = account
+        ? `https://polygonscan.com/address/${account}#tokentxns`
+        : `https://polygonscan.com/address/${CONTRACT_ADDR}#tokentxns`;
+
+      document.getElementById("registerBtn").disabled = !account || stats.registered;
+      document.getElementById("approveBtn").disabled = !account || !stats.registered || nextLvl > 15 || allowance >= priceWei;
+      document.getElementById("buyBtn").textContent = nextLvl <= 15 ? `${t.buy} ${nextLvl}` : t.buy;
+      document.getElementById("buyBtn").disabled = !account || !stats.registered || nextLvl > 15 || allowance < priceWei;
+      document.getElementById("cycleBtn").disabled = !account || !stats.registered || Number(stats.activeLevel) < 15 || isOwner;
+
+      renderLevels();
+    }
+
+    async function ensurePolygon() {
+      if (!window.ethereum) throw new Error("MetaMask / Wallet browser required");
+      const chainId = await window.ethereum.request({ method: "eth_chainId" });
+      if (chainId === POLYGON_HEX) {
+        document.getElementById("netPill").textContent = "Polygon Mainnet";
+        return;
+      }
+      setMsg(I18N[lang].switchingNet);
+      try {
+        await window.ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: POLYGON_HEX }]
+        });
+      } catch (err) {
+        const code = err?.code ?? err?.data?.originalError?.code;
+        if (code === 4902 || String(err?.message || "").includes("4902")) {
+          await window.ethereum.request({
+            method: "wallet_addEthereumChain",
+            params: [POLYGON_PARAMS]
+          });
+        } else {
+          throw err;
+        }
+      }
+      document.getElementById("netPill").textContent = "Polygon Mainnet";
+      setMsg("");
+    }
+
+    async function bindSignerAndRefresh(addr, switchNet = true) {
+      if (switchNet) await ensurePolygon();
+      provider = new ethers.BrowserProvider(window.ethereum);
+      signer = await provider.getSigner();
+      account = addr || await signer.getAddress();
+      club = new ethers.Contract(CONTRACT_ADDR, CLUB_ABI, signer);
+      usdt = new ethers.Contract(USDT_ADDR, ERC20_ABI, signer);
+      document.getElementById("walletLabel").textContent = `${I18N[lang].connected}: ${shortAddr(account)}`;
+      document.getElementById("refInput").value = getSafeRef();
+      await refreshAll();
+    }
+
+    function bindProviderEvents() {
+      if (!window.ethereum || listenersBound) return;
+      listenersBound = true;
+      window.ethereum.on("chainChanged", async (chainId) => {
+        if (chainId !== POLYGON_HEX) {
+          document.getElementById("netPill").textContent = `Chain ${parseInt(chainId, 16)}`;
+          setMsg(I18N[lang].wrongNet);
+          try {
+            await ensurePolygon();
+            if (account) await bindSignerAndRefresh(account, false);
+          } catch (e) {
+            setMsg(e?.shortMessage || e?.message || "Switch network error");
+          }
+        } else {
+          document.getElementById("netPill").textContent = "Polygon Mainnet";
+          if (account) await bindSignerAndRefresh(account, false);
+        }
+      });
+      window.ethereum.on("accountsChanged", async (accounts) => {
+        if (!accounts || !accounts.length) {
+          account = null;
+          club = null;
+          usdt = null;
+          stats = { referrer: OWNER_ADDR, activeLevel: 0, cycle: 0, totalEarned: 0n, directCount: 0n, registered: false };
+          document.getElementById("walletLabel").textContent = I18N[lang].disconnected;
+          document.getElementById("refInput").value = getSafeRef();
+          renderUI();
+          return;
+        }
+        await bindSignerAndRefresh(accounts[0], false);
+      });
+    }
+
+    async function refreshAll() {
+      if (!account || !club || !usdt) return renderUI();
+      const s = await club.getMyStats(account);
+      stats = {
+        referrer: s.referrer,
+        activeLevel: s.activeLevel,
+        cycle: s.cycle,
+        totalEarned: s.totalEarned,
+        directCount: s.directCount,
+        registered: s.registered
+      };
+      [usdtBalance, allowance] = await Promise.all([
+        usdt.balanceOf(account),
+        usdt.allowance(account, CONTRACT_ADDR)
+      ]);
+      const polWei = await provider.getBalance(account);
+      polBalance = ethers.formatEther(polWei);
+
+      if (account.toLowerCase() === OWNER_ADDR.toLowerCase()) {
+        try {
+          adminUsersCount = String(await club.getAdminUsersCount());
+        } catch {
+          adminUsersCount = "—";
+        }
+      } else {
+        adminUsersCount = null;
+      }
+      renderUI();
+    }
+
+    async function runTx(fn) {
+      try {
+        await ensurePolygon();
+        setMsg(I18N[lang].txSent);
+        const tx = await fn();
+        await tx.wait();
+        setMsg(I18N[lang].txDone);
+        await refreshAll();
+      } catch (e) {
+        setMsg(e?.shortMessage || e?.message || "Error");
+      }
+    }
+
+    document.getElementById("connectBtn").onclick = async () => {
+      if (!window.ethereum) return setMsg("MetaMask / Wallet browser required");
+      try {
+        bindProviderEvents();
+        const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+        await bindSignerAndRefresh(accounts?.[0], true);
+      } catch (e) {
+        setMsg(e?.shortMessage || e?.message || "Connect error");
+      }
+    };
+
+    document.getElementById("copyRefBtn").onclick = async () => {
+      const input = document.getElementById("myRefLink");
+      const val = input.value;
+      if (!val || !account) return;
+      let ok = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(val);
+          ok = true;
+        }
+      } catch { ok = false; }
+      if (!ok) {
+        input.focus();
+        input.select();
+        try { ok = document.execCommand("copy"); } catch { ok = false; }
+      }
+      setMsg(ok ? I18N[lang].copied : I18N[lang].copyFail);
+    };
+
+    document.getElementById("registerBtn").onclick = () => runTx(async () => {
+      const raw = document.getElementById("refInput").value.trim();
+      const ref = ethers.isAddress(raw) ? ethers.getAddress(raw) : OWNER_ADDR;
+      return club.register(ref);
+    });
+
+    document.getElementById("approveBtn").onclick = () => runTx(async () => {
+      const nextLvl = Number(stats.activeLevel) + 1;
+      const priceWei = ethers.parseUnits(String(LEVEL_PRICES[nextLvl - 1]), 6);
+      return usdt.approve(CONTRACT_ADDR, priceWei);
+    });
+
+    document.getElementById("buyBtn").onclick = () => runTx(async () => {
+      const nextLvl = Number(stats.activeLevel) + 1;
+      return club.buyLevel(nextLvl);
+    });
+
+    document.getElementById("cycleBtn").onclick = () => runTx(() => club.startNextCycle());
+
+    document.getElementById("loadTxBtn").onclick = async () => {
+      const t = I18N[lang];
+      const box = document.getElementById("txList");
+      if (!account || !club || !provider) return;
+      try {
+        await ensurePolygon();
+        setMsg(t.loadingTx);
+        box.textContent = t.loadingTx;
+        const latest = await provider.getBlockNumber();
+        const fromBlock = Math.max(0, latest - 5000);
+        const logs = await club.queryFilter(club.filters.BonusSent(null, account), fromBlock, latest);
+        if (!logs.length) {
+          box.textContent = t.noTx;
+          setMsg("");
+          return;
+        }
+        box.innerHTML = logs.reverse().slice(0, 30).map((ev) => {
+          const { from, amount, label } = ev.args;
+          const usdtAmt = Number(ethers.formatUnits(amount, 6)).toFixed(2);
+          return `
+            <div class="tx-row">
+              <span><b>${label}</b> · ${t.from} <code>${shortAddr(from)}</code></span>
+              <span style="display:flex;align-items:center;gap:10px;">
+                <b style="color:var(--ok);">+${usdtAmt} USDT</b>
+                <a href="https://polygonscan.com/tx/${ev.transactionHash}" target="_blank" rel="noopener">TX</a>
+              </span>
+            </div>
+          `;
+        }).join("");
+        setMsg("");
+      } catch (e) {
+        setMsg(e?.shortMessage || e?.message || "Error");
+      }
+    };
+
+    (async () => {
+      document.getElementById("refInput").value = getSafeRef();
+      bindProviderEvents();
+      renderUI();
+      if (window.ethereum) {
+        try {
+          const chainId = await window.ethereum.request({ method: "eth_chainId" });
+          document.getElementById("netPill").textContent = chainId === POLYGON_HEX ? "Polygon Mainnet" : `Chain ${parseInt(chainId, 16)}`;
+          const accounts = await window.ethereum.request({ method: "eth_accounts" });
+          if (accounts && accounts.length) {
+            await bindSignerAndRefresh(accounts[0], false);
+          }
+        } catch {}
+      }
+    })();
+  </script>
+</body>
+</html>
